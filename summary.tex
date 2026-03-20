@@ -12,22 +12,72 @@
 {\large\sf\textbf{\proptitle}}
 \end{center}
 
-\subsection*{Overview}
+\subsection*{Overview} Coverage-guided fuzz testing has become one of the most practically successful methods for
+finding bugs in real-world software.  Fuzzers like AFL++, libFuzzer, and Honggfuzz routinely
+uncover thousands of distinct failures in a single campaign.  This productivity creates a triage
+problem: because the same underlying bug typically triggers many distinct crashes, fuzzers must
+\emph{bucket} crashes into equivalence classes before presenting results to developers.  Current
+bucketing methods are crude, typically grouping crashes by stack hash or top-of-stack frame, and
+they are poorly suited to a major class of deeper semantic failures, including assertion violations and differential comparison checks, that appear in complex, critical targets such as compilers.  The
+consequence is a dilemma with no good existing solution: aggressive bucketing discards distinct
+bugs by collapsing them into a single representative, while no bucketing at all buries
+practitioners in redundant crashes.  The magnitude of this loss, and how practically
+significant it is for real bug-finding campaigns, is not known, because no systematic empirical study
+has been conducted.
+ 
+This project has two phases.  The first phase establishes,
+through a rigorous empirical study, how often and under what conditions current crash bucketing
+causes real bugs to be silently lost.  The experimental methodology uses mutation analysis as a
+source of ground-truth bugs: starting from a set of large, complex programs that are clean with
+respect to standard fuzzers (drawn from OSS-Fuzz targets, especially compilers and other
+complex tools where assertion failures are common), the project applies large mutant sets, and fuzzes what are essentially very high order mutants with 
+AFL++, libFuzzer, Honggfuzz, and additional tools, in replicated trials using various standard or literature-based bucketing approaches.  Comparing
+across conditions yields concrete, quantitative answers to two questions that have so far been largely
+assumed rather than measured: how many distinct bugs are lost by coarse bucketing, and how severe
+is the redundancy burden when bucketing is abandoned?
+ 
+The second phase uses that empirical foundation to develop and evaluate improved triage methods.
+The starting points are semantic crash bucketing (SCB) and mutation-guided crash analysis, both
+of which have shown promise in restricted settings but have significant limitations: SCB has
+limited applicability to assertion-style failures common in compilers, and mutation-based
+analysis is too slow for use during a live fuzzing campaign.  This project aims to develop techniques
+that are fast enough to operate online, during fuzzing, e.g., by combining lightweight coverage
+markers trained over long runs on targets like compilers, capturing more semantic information
+than raw stack traces with more aggressive input minimization prior to bucketing, building on
+prior work demonstrating that well-minimized inputs substantially improve both localization and
+deduplication.  For post-campaign analysis, where speed constraints are relaxed, the project
+develops richer bucketing methods applicable to test-generation settings such as CSmith and
+LLM-based compiler fuzzing, where no online bucketing is performed at all.  Throughout, the
+project maintains careful attention to the distinction between buckets formed during a run and
+the richer analysis possible afterward, and to the costs imposed on practitioners by both false
+merges and false splits.
 
-Modern embedded systems, from small satellites to autonomous vehicles, rely on software frameworks that define component structure, data flow, and deployment. NASA’s \emph{FPrime} exemplifies this paradigm: its modeling language (FPP) lets developers specify components, typed ports, and topologies, then automatically generate much of the C++ and mission integration code. Despite this rigor, testing and assurance remain largely manual, and existing tools treat embedded code as unstructured binaries.  This project develops methods for \emph{framework-aware fuzzing and lightweight verification}, using FPrime as the central testbed. It exploits framework data to generate test harnesses and guide \emph{semantic-aware fuzzing}. With \textbf{DeepState} as the primary interface and exploratory integration with C++-capable model checkers, the research combines fuzzing with verification to explore \emph{meaningful} behaviors automatically. Framework metadata provides semantic constraints that focus fuzzers on valid inputs; when data violates preconditions, \emph{precondition mapping} transforms it into satisfying assignments.
-The work also introduces \emph{framework-customized mutation testing}, defining operators aligned with FPrime’s architecture to guide and evaluate testing. Methods will be demonstrated on FPrime deployments and generalized to other frameworks.
-
-\subsection*{Keywords}
-
-Fuzzing; model checking; mutation testing; model-based development; embedded software
-
-\subsection*{Intellectual Merit}
-
-The project advances automated assurance by exploiting \emph{framework semantics} to guide testing and lightweight verification. Existing fuzzers and model checkers ignore component interfaces, message schemas, and topologies that structure real systems. Integrating semantic information makes bug-finding \emph{framework-aware}.
-Key contributions include: (1) automatic harness generation from framework models; (2) fuzzer guidance using model-derived preconditions and mapping of invalid data to valid cases; (3) integrated model checking for invariant and assertion validation; and (4) framework-level mutation operators for quantitative adequacy assessment. Together these form a new synthesis of methods grounded in developer practice. Evaluation on FPrime mission software will measure improvements in fault detection and automation.
-\subsection*{Broader Impacts}
-
-Reliable embedded software underpins the success of space missions, autonomous systems, and critical infrastructure. Automating assurance through framework-aware analysis will reduce human effort while improving reliability and security in complex embedded frameworks. Immediate beneficiaries include NASA and its partners: enhanced testing and verification tools will strengthen the dependability and ease of development of FPrime-based flight software, advancing both mission safety and scientific return. The project will train students in integrated fuzzing, symbolic reasoning, and modelx-based design, producing engineers fluent in both formal and practical methods. Educational materials will feed into courses on embedded systems and testing, and results will be disseminated through NASA, academic, and open-source channels. 
+\medskip 
+\noindent\textbf{Key Words:} fuzzing; crash triage; bug deduplication; mutation testing; 
+coverage-guided testing; compiler testing 
 
 
+ 
+\textbf{Intellectual Merit} \quad This project addresses a gap that sits at the intersection of
+fuzzing research and software testing practice.  Despite the central role that crash triage
+plays in every real fuzzing deployment, it has received far less research attention than corpus
+management, mutation strategies, or fuzzer evaluation methods.  The initial empirical study will produce
+the first systematic, large-scale measurement of bucketing loss rates under realistic conditions,
+using mutation analysis as a source of ground-truth bugs of calibrated difficulty.  The project advances the state of the art in three directions: combining
+semantic program information with coverage data for crash deduplication; integrating aggressive
+minimization into the bucketing pipeline; and developing bucketing methods suited to
+assertion-failure-heavy targets that current stack-based approaches handle poorly.  Together
+these contributions deepen the scientific understanding of what a fuzzer actually produces, and
+what fraction of that production survives the triage process to reach a developer, as well as the foundational question of when two tests exhibit ``the same bug,'' which has implications beyond fuzzing.
+ 
+\textbf{Broader Impacts} \quad Fuzzing is among the highest-impact practical techniques in
+software security and reliability today; OSS-Fuzz alone has reported tens of thousands of bugs
+in widely-deployed open-source software.  Improvements in triage quality directly translate
+into more bugs fixed and fewer bugs silently discarded.  The tools and datasets produced by
+this project will be released as open-source artifacts, making improved bucketing immediately available to the large community of
+practitioners and researchers already using platforms such as OSS-Fuzz.  The project will train students in
+the combination of empirical software engineering methods, fuzzing systems, and program analysis,
+and results will be disseminated through both academic publication and direct engagement with
+the security and open-source communities.
+ 
 \end{document}
